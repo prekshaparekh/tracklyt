@@ -1,0 +1,126 @@
+{% extends "tracker/base.html" %}
+{% block title %}Tracklyt · {{ selected_project.name|default:"Dashboard" }}{% endblock %}
+{% block nav_home %}active{% endblock %}
+{% block page_title %}<strong>Tracklyt</strong> · {{ selected_project.name|default:"Dashboard" }}{% endblock %}
+
+{% block extra_css %}
+<style>
+  .charts-grid { display:grid; grid-template-columns:5fr 3fr; gap:0.65rem; margin-bottom:1.5rem; }
+  .chart-wrap { position:relative; height:210px; }
+  .quick-item {
+    display:flex; align-items:center; gap:0.75rem;
+    padding:0.65rem 1.15rem; border-bottom:1px solid var(--border);
+    transition:background 0.1s; cursor:pointer; text-decoration:none; color:var(--text);
+  }
+  .quick-item:hover { background:var(--bg-card-hover); }
+  .quick-item:last-child { border-bottom:none; }
+  .quick-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+  .quick-info { flex:1; min-width:0; }
+  .quick-title { font-size:13px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .quick-sub { font-size:11px; color:var(--text-muted); margin-top:1px; }
+  .quick-time { font-size:11px; color:var(--text-faint); font-family:var(--font-mono); white-space:nowrap; }
+  @media(max-width:900px){ .charts-grid{grid-template-columns:1fr} }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="stats-row">
+  <div class="stat-card anim d1">
+    <div class="stat-accent" style="background:linear-gradient(90deg,var(--purple),var(--blue));"></div>
+    <div class="stat-top">
+      <span class="stat-label">Total Submissions</span>
+      <div class="stat-icon-box" style="background:var(--purple-soft);"><svg class="ico ico-sm" style="stroke:var(--purple)"><use href="#i-layers"/></svg></div>
+    </div>
+    <div class="stat-value" style="color:var(--purple);">{{ total_all_time }}</div>
+    <div class="stat-sub">All time</div>
+  </div>
+  <div class="stat-card anim d2">
+    <div class="stat-accent" style="background:linear-gradient(90deg,var(--blue),var(--cyan));"></div>
+    <div class="stat-top">
+      <span class="stat-label">Today</span>
+      <div class="stat-icon-box" style="background:var(--blue-soft);"><svg class="ico ico-sm" style="stroke:var(--blue)"><use href="#i-calendar"/></svg></div>
+    </div>
+    <div class="stat-value" style="color:var(--blue);">{{ today_count }}</div>
+    <div class="stat-sub">Received today</div>
+  </div>
+  <div class="stat-card anim d3">
+    <div class="stat-accent" style="background:linear-gradient(90deg,var(--green),#34D399);"></div>
+    <div class="stat-top">
+      <span class="stat-label">Orders</span>
+      <div class="stat-icon-box" style="background:var(--green-soft);"><svg class="ico ico-sm" style="stroke:var(--green)"><use href="#i-cart"/></svg></div>
+    </div>
+    <div class="stat-value" style="color:var(--green);">{{ orders_count }}</div>
+    <div class="stat-sub">Bakery orders</div>
+  </div>
+  <div class="stat-card anim d4">
+    <div class="stat-accent" style="background:linear-gradient(90deg,var(--amber),#FBBF24);"></div>
+    <div class="stat-top">
+      <span class="stat-label">Revenue</span>
+      <div class="stat-icon-box" style="background:var(--amber-soft);"><svg class="ico ico-sm" style="stroke:var(--amber)"><use href="#i-dollar"/></svg></div>
+    </div>
+    <div class="stat-value" style="color:var(--amber);">${{ total_revenue|floatformat:2 }}</div>
+    <div class="stat-sub">From orders</div>
+  </div>
+</div>
+
+<div class="charts-grid">
+  <div class="card anim d5">
+    <div class="card-header"><div><div class="card-title">Submissions Trend</div><div class="card-subtitle">Last 7 days</div></div></div>
+    <div class="card-body"><div class="chart-wrap"><canvas id="trendChart"></canvas></div></div>
+  </div>
+  <div class="card anim d6">
+    <div class="card-header"><div><div class="card-title">Busiest Days</div><div class="card-subtitle">By day of week</div></div></div>
+    <div class="card-body"><div class="chart-wrap"><canvas id="dowChart"></canvas></div></div>
+  </div>
+</div>
+
+<div class="card anim d7">
+  <div class="card-header">
+    <div><div class="card-title">Recent Submissions</div><div class="card-subtitle">Latest entries</div></div>
+    <a href="{% url 'dashboard_submissions' %}{% if selected_project %}?project={{ selected_project.id }}{% endif %}" class="btn-top">View All <svg class="ico ico-sm"><use href="#i-chevron-right"/></svg></a>
+  </div>
+  {% for s in recent_submissions %}
+  <a href="{% url 'dashboard_detail' s.id %}" class="quick-item">
+    <div class="quick-dot" style="background:{% if s.form_type == 'bakery_order' %}var(--green){% elif s.form_type == 'contact_message' %}var(--blue){% else %}var(--text-faint){% endif %};"></div>
+    <div class="quick-info">
+      <div class="quick-title">
+        {% if s.form_type == 'bakery_order' %}{{ s.payload.customer.first_name }} {{ s.payload.customer.last_name }} · ${{ s.payload.order_total }}
+        {% elif s.form_type == 'contact_message' %}{{ s.payload.email|default:"Message" }} — {{ s.payload.message|truncatewords:10 }}
+        {% else %}{{ s.form_type }}{% endif %}
+      </div>
+      <div class="quick-sub">{{ s.day_name }}, {{ s.date_str }}</div>
+    </div>
+    <div class="quick-time">{{ s.time_str }}</div>
+  </a>
+  {% empty %}
+  <div class="empty">
+    <svg class="ico empty-ico" style="width:36px;height:36px;stroke:var(--text-faint)"><use href="#i-layers"/></svg>
+    <div class="empty-title">No submissions yet</div>
+    <div class="empty-desc">Data appears here once forms receive entries.</div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const cf={family:'Roboto',size:11},gc='rgba(0,0,0,0.05)',tc='#8B90A8';
+  Chart.defaults.plugins.legend.display=false;
+  Chart.defaults.plugins.tooltip.backgroundColor='#FFFFFF';
+  Chart.defaults.plugins.tooltip.titleColor='#1A1D2E';
+  Chart.defaults.plugins.tooltip.bodyColor='#555A74';
+  Chart.defaults.plugins.tooltip.borderColor='#E4E6F0';
+  Chart.defaults.plugins.tooltip.borderWidth=1;
+  Chart.defaults.plugins.tooltip.cornerRadius=8;
+  Chart.defaults.plugins.tooltip.padding=8;
+
+  const ctx=document.getElementById('trendChart').getContext('2d');
+  const grad=ctx.createLinearGradient(0,0,0,210);
+  grad.addColorStop(0,'rgba(124,58,237,0.12)');
+  grad.addColorStop(1,'rgba(124,58,237,0)');
+
+  new Chart(ctx,{type:'line',data:{labels:{{ daily_labels_json|safe }},datasets:[{data:{{ daily_data_json|safe }},borderColor:'#7C3AED',backgroundColor:grad,borderWidth:2,fill:true,tension:0.4,pointBackgroundColor:'#7C3AED',pointBorderColor:'#FFFFFF',pointBorderWidth:2,pointRadius:4,pointHoverRadius:6}]},options:{responsive:true,maintainAspectRatio:false,scales:{x:{grid:{color:gc},ticks:{color:tc,font:cf}},y:{beginAtZero:true,grid:{color:gc},ticks:{color:tc,font:cf,stepSize:1}}}}});
+
+  new Chart(document.getElementById('dowChart'),{type:'bar',data:{labels:{{ day_names_json|safe }},datasets:[{data:{{ dow_data_json|safe }},backgroundColor:['rgba(225,29,72,0.6)','rgba(124,58,237,0.6)','rgba(59,130,246,0.6)','rgba(16,185,129,0.6)','rgba(217,119,6,0.6)','rgba(6,182,212,0.6)','rgba(236,72,153,0.6)'],borderRadius:6,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,scales:{x:{grid:{display:false},ticks:{color:tc,font:cf}},y:{beginAtZero:true,grid:{color:gc},ticks:{color:tc,font:cf,stepSize:1}}}}});
+</script>
+{% endblock %}

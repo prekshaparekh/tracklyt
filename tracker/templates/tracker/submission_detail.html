@@ -1,0 +1,109 @@
+{% extends "tracker/base.html" %}
+{% block title %}Submission #{{ submission.id }} — Tracklyt{% endblock %}
+{% block page_title %}<strong>Tracklyt</strong> · Submission #{{ submission.id }}{% endblock %}
+
+{% block content %}
+<a href="{% url 'dashboard_submissions' %}{% if selected_project %}?project={{ selected_project.id }}{% endif %}{% if form_type and form_type != 'unknown' %}&form_type={{ form_type }}{% endif %}" class="detail-back anim d1">
+  <svg class="ico ico-sm"><use href="#i-arrow-left"/></svg>
+  Back to {% if form_type == 'bakery_order' %}orders{% elif form_type == 'contact_message' %}messages{% else %}submissions{% endif %}
+</a>
+
+<!-- Hero -->
+<div class="detail-hero anim d2">
+  <div class="detail-hero-top">
+    <div class="detail-id">Submission #{{ submission.id }}</div>
+    <span class="badge {% if form_type == 'bakery_order' %}badge-order{% elif form_type == 'contact_message' %}badge-contact{% else %}badge-unknown{% endif %}" style="font-size:12px;padding:0.25rem 0.65rem;">
+      {% if form_type == 'bakery_order' %}Order{% elif form_type == 'contact_message' %}Message{% else %}{{ form_type }}{% endif %}
+    </span>
+  </div>
+  <div class="detail-meta">
+    <div class="detail-meta-item"><svg class="ico ico-sm"><use href="#i-calendar"/></svg> {{ day_name }}, {{ date_str }}</div>
+    <div class="detail-meta-item"><svg class="ico ico-sm"><use href="#i-clock"/></svg> {{ time_str }}</div>
+    {% if form_type == 'bakery_order' and payload.order_total %}
+      <div class="detail-meta-item"><svg class="ico ico-sm"><use href="#i-dollar"/></svg> ${{ payload.order_total }}</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Structured Fields -->
+<div class="fields-grid anim d3">
+  {% if form_type == 'bakery_order' and payload.customer %}
+    <div class="field-card"><div class="field-label">First Name</div><div class="field-value">{{ payload.customer.first_name }}</div></div>
+    <div class="field-card"><div class="field-label">Last Name</div><div class="field-value">{{ payload.customer.last_name }}</div></div>
+    <div class="field-card"><div class="field-label">Email</div><div class="field-value">{{ payload.customer.email }}</div></div>
+    <div class="field-card"><div class="field-label">Phone</div><div class="field-value">{{ payload.customer.phone }}</div></div>
+    {% if payload.notes %}
+    <div class="field-card" style="grid-column:1/-1;"><div class="field-label">Notes</div><div class="field-value">{{ payload.notes }}</div></div>
+    {% endif %}
+  {% elif form_type == 'contact_message' %}
+    <div class="field-card"><div class="field-label">Email</div><div class="field-value">{{ payload.email }}</div></div>
+    <div class="field-card" style="grid-column:1/-1;"><div class="field-label">Message</div><div class="field-value">{{ payload.message }}</div></div>
+  {% else %}
+    {% for key, val in payload.items %}
+      {% if val and key != 'form_type' %}
+      <div class="field-card"><div class="field-label">{{ key }}</div><div class="field-value">{{ val }}</div></div>
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+</div>
+
+<!-- Order Items -->
+{% if form_type == 'bakery_order' and payload.items %}
+<div class="card anim d4" style="margin-bottom:1rem;">
+  <div class="card-header">
+    <div class="card-title">Order Items</div>
+    <span style="font-size:11px;color:var(--text-muted);">{{ payload.items|length }} item{{ payload.items|length|pluralize }}</span>
+  </div>
+  {% for item in payload.items %}
+  <div class="order-row">
+    <span class="order-qty">×{{ item.quantity }}</span>
+    <div>
+      <div class="order-name">{{ item.name }}</div>
+      <div class="order-cat">{{ item.category }}</div>
+    </div>
+    <div class="order-price">${{ item.subtotal }}</div>
+  </div>
+  {% endfor %}
+  <div class="order-total">
+    <span>Total</span>
+    <span class="order-total-val">${{ payload.order_total }}</span>
+  </div>
+</div>
+{% endif %}
+
+<!-- Raw JSON (Collapsible) -->
+<div class="card anim d5">
+  <div class="card-header" style="cursor:pointer;user-select:none;" onclick="toggleJSON()">
+    <div style="display:flex;align-items:center;gap:0.5rem;">
+      <svg class="ico ico-sm" id="jsonChevron" style="transition:transform 0.2s;transform:rotate(0deg);"><use href="#i-chevron-right"/></svg>
+      <div class="card-title">Raw Payload</div>
+    </div>
+    <button class="copy-btn" onclick="event.stopPropagation();copyJSON()">Copy JSON</button>
+  </div>
+  <div id="jsonBlock" style="display:none;border-top:1px solid var(--border);">
+    <pre class="payload-code" id="rawPayload"></pre>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const raw={{ payload_json|safe }};
+  const pretty=JSON.stringify(raw,null,2);
+  document.getElementById('rawPayload').innerHTML=syntaxHL(pretty);
+
+  function toggleJSON(){
+    const block=document.getElementById('jsonBlock');
+    const chevron=document.getElementById('jsonChevron');
+    if(block.style.display==='none'){
+      block.style.display='block';
+      chevron.style.transform='rotate(90deg)';
+    } else {
+      block.style.display='none';
+      chevron.style.transform='rotate(0deg)';
+    }
+  }
+
+  function copyJSON(){navigator.clipboard.writeText(pretty);const b=document.querySelector('.copy-btn');b.textContent='✓ Copied!';setTimeout(()=>b.textContent='Copy JSON',2000);}
+</script>
+{% endblock %}

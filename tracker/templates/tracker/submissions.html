@@ -1,0 +1,88 @@
+{% extends "tracker/base.html" %}
+{% block title %}{% if form_type_filter == 'bakery_order' %}Orders{% elif form_type_filter == 'contact_message' %}Messages{% else %}Submissions{% endif %} — Tracklyt{% endblock %}
+{% block nav_submissions %}{% if form_type_filter == 'all' %}active{% endif %}{% endblock %}
+{% block nav_orders %}{% if form_type_filter == 'bakery_order' %}active{% endif %}{% endblock %}
+{% block nav_messages %}{% if form_type_filter == 'contact_message' %}active{% endif %}{% endblock %}
+
+{% block page_title %}
+<strong>Tracklyt</strong> · {% if form_type_filter == 'bakery_order' %}Orders{% elif form_type_filter == 'contact_message' %}Messages{% else %}Submissions{% endif %}
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .custom-date-row{display:flex;gap:0.3rem;align-items:center}
+  .custom-date-row span{font-size:11px;color:var(--text-faint)}
+  .apply-btn{padding:0.3rem 0.65rem;border-radius:6px;border:none;background:var(--purple);color:white;font-family:var(--font);font-size:11px;font-weight:500;cursor:pointer}
+  .apply-btn:hover{opacity:0.9}
+  .preview-cell{max-width:360px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .result-count{font-size:11px;color:var(--text-faint);background:rgba(255,255,255,0.03);padding:0.2rem 0.6rem;border-radius:100px}
+  .result-count b{color:var(--purple);font-weight:600}
+</style>
+{% endblock %}
+
+{% block content %}
+<form method="GET" id="filterForm" class="filter-bar anim d1">
+  {% if selected_project %}<input type="hidden" name="project" value="{{ selected_project.id }}" />{% endif %}
+  {% if form_type_filter and form_type_filter != 'all' %}<input type="hidden" name="form_type" value="{{ form_type_filter }}" />{% endif %}
+
+  <div class="filter-label">Period</div>
+  <div class="pill-group">
+    <button type="submit" name="date_filter" value="all" class="pill {% if date_filter == 'all' %}active{% endif %}">All</button>
+    <button type="submit" name="date_filter" value="today" class="pill {% if date_filter == 'today' %}active{% endif %}">Today</button>
+    <button type="submit" name="date_filter" value="yesterday" class="pill {% if date_filter == 'yesterday' %}active{% endif %}">Yesterday</button>
+    <button type="submit" name="date_filter" value="week" class="pill {% if date_filter == 'week' %}active{% endif %}">Week</button>
+    <button type="submit" name="date_filter" value="month" class="pill {% if date_filter == 'month' %}active{% endif %}">Month</button>
+    <button type="button" class="pill {% if date_filter == 'custom' %}active{% endif %}" onclick="document.getElementById('customRow').style.display=document.getElementById('customRow').style.display==='none'?'flex':'none'">Custom</button>
+  </div>
+
+  <div id="customRow" class="custom-date-row" style="display:{% if date_filter == 'custom' %}flex{% else %}none{% endif %}">
+    <input type="date" name="date_from" value="{{ date_from }}" class="f-input" style="min-width:auto;flex:unset;width:125px;" />
+    <span>to</span>
+    <input type="date" name="date_to" value="{{ date_to }}" class="f-input" style="min-width:auto;flex:unset;width:125px;" />
+    <button type="submit" name="date_filter" value="custom" class="apply-btn">Apply</button>
+  </div>
+
+  <div class="filter-sep"></div>
+  <input type="text" name="search" value="{{ search_query }}" class="f-input" placeholder="Search submissions..." onchange="this.form.submit()" />
+</form>
+
+<div class="card anim d3">
+  <div class="card-header">
+    <div class="card-title">{% if form_type_filter == 'bakery_order' %}Orders{% elif form_type_filter == 'contact_message' %}Messages{% else %}All Submissions{% endif %}</div>
+    <div class="result-count"><b>{{ total_count }}</b> result{{ total_count|pluralize }}</div>
+  </div>
+
+  {% if submissions %}
+  <div style="overflow-x:auto;">
+    <table class="tbl">
+      <thead><tr><th>Type</th><th>Day</th><th>Date & Time</th><th>Preview</th><th style="width:24px"></th></tr></thead>
+      <tbody>
+        {% for s in submissions %}
+        <tr onclick="window.location='{% url 'dashboard_detail' s.id %}'">
+          <td><span class="badge {% if s.form_type == 'bakery_order' %}badge-order{% elif s.form_type == 'contact_message' %}badge-contact{% else %}badge-unknown{% endif %}">{% if s.form_type == 'bakery_order' %}Order{% elif s.form_type == 'contact_message' %}Message{% else %}{{ s.form_type }}{% endif %}</span></td>
+          <td><span class="td-day">{{ s.day_name }}</span></td>
+          <td><div class="td-date">{{ s.date_str }}</div><div class="td-time">{{ s.time_str }}</div></td>
+          <td><div class="preview-cell">
+            {% if s.form_type == 'bakery_order' %}
+              <span class="preview-key">customer</span> <span class="preview-val">{{ s.payload.customer.first_name }} {{ s.payload.customer.last_name }}</span><span style="color:var(--text-faint)"> · </span><span class="preview-key">total</span> <span class="preview-val">${{ s.payload.order_total }}</span><span style="color:var(--text-faint)"> · </span><span class="preview-val">{{ s.payload.items|length }} items</span>
+            {% elif s.form_type == 'contact_message' %}
+              <span class="preview-key">email</span> <span class="preview-val">{{ s.payload.email }}</span><span style="color:var(--text-faint)"> · </span><span class="preview-val">{{ s.payload.message|truncatewords:10 }}</span>
+            {% else %}
+              {% for key, val in s.payload.items %}{% if forloop.counter <= 3 %}<span class="preview-key">{{ key }}</span> <span class="preview-val">{{ val|truncatewords:4 }}</span>{% if not forloop.last %}<span style="color:var(--text-faint)"> · </span>{% endif %}{% endif %}{% endfor %}
+            {% endif %}
+          </div></td>
+          <td class="td-arrow"><svg class="ico ico-sm"><use href="#i-chevron-right"/></svg></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <svg class="ico empty-ico" style="width:36px;height:36px;stroke:var(--text-faint)"><use href="#i-layers"/></svg>
+    <div class="empty-title">No {% if form_type_filter == 'bakery_order' %}orders{% elif form_type_filter == 'contact_message' %}messages{% else %}submissions{% endif %} found</div>
+    <div class="empty-desc">Try adjusting your filters or wait for new data.</div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
