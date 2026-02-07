@@ -34,7 +34,7 @@ Tracklyt lets you collect form submissions from any website via a simple REST AP
   - [Step 3: Send Form Data](#step-3-send-form-data)
   - [Example: Order Form](#example-order-form)
   - [Example: Contact Form](#example-contact-form)
-- [Demo: La Croûte Dorée Bakery](#demo-la-croûte-dorée-bakery)
+- [Demo](#demo)
 - [Configuration](#configuration)
   - [Timezone](#timezone)
   - [Multi-Project Support](#multi-project-support)
@@ -121,7 +121,7 @@ Tracklyt works in three simple steps:
 | Layer       | Technology                         |
 |-------------|------------------------------------|
 | Backend     | Python 3.x, Django 4.x+           |
-| Database    | SQLite (default) / PostgreSQL      |
+| Database    | SQLite (default)                   |
 | Frontend    | Django Templates, vanilla CSS/JS   |
 | Charts      | Chart.js 4.4                       |
 | Fonts       | Google Fonts (Roboto, Roboto Mono) |
@@ -150,9 +150,6 @@ tracklyt/                          # Django project root
 │           ├── dashboard_home.html    # Overview page with stats & charts
 │           ├── submissions.html       # Filterable submissions list
 │           └── submission_detail.html # Individual submission view
-│
-├── bakery-website/                # Demo site (optional)
-│   └── index.html                 # La Croûte Dorée bakery frontend
 │
 ├── db.sqlite3
 ├── manage.py
@@ -205,7 +202,7 @@ python manage.py createsuperuser
 2. Go to `http://127.0.0.1:8000/admin/`
 3. Log in with your superuser credentials
 4. Click **Projects → Add Project**
-5. Enter a name (e.g., "bakery_project")
+5. Enter a name (e.g., "my_project")
 6. Save — a UUID API key is auto-generated
 7. Copy the API key from the project detail page
 
@@ -490,23 +487,18 @@ document.getElementById('contactForm').addEventListener('submit', function(e) {
 
 ---
 
-## Demo: La Croûte Dorée Bakery
+## Demo
 
-The project includes a fully functional demo bakery website (`bakery-website/index.html`) that demonstrates Tracklyt integration. It features:
+To see Tracklyt in action, check out **La Croûte Dorée** — a fully functional bakery website built as a demo integration:
 
-- **16 products** across 4 categories (Breads, Pastries, Desserts, Drinks)
-- **Category tabs** with animated filtering
-- **Shopping cart** with add/remove, quantity adjustment, and total calculation
-- **Checkout modal** with customer form that sends `bakery_order` submissions to Tracklyt
-- **Contact form** that sends `contact_message` submissions to Tracklyt
-- **Responsive design** with scroll reveal animations and sticky navbar
+🔗 **[La Croûte Dorée — Demo Bakery Website](https://github.com/prekshaparekh/la-croute-doree)**
 
-**Setup:**
-1. Open `bakery-website/index.html` in a text editor
-2. Find line with `const TRACKLYT_API_KEY = 'PASTE_API_KEY_HERE';`
-3. Replace `PASTE_API_KEY_HERE` with your actual project API key
-4. Open the file in a browser (or serve via Live Server)
-5. Place orders and send messages — they appear in the Tracklyt dashboard
+The demo showcases:
+- **Order tracking** — Place bakery orders that are sent to Tracklyt and appear in the dashboard with item breakdowns, totals, and customer details
+- **Contact messages** — Submit the contact form and see messages appear in the dashboard with email and message content
+- **Real-time integration** — Every form submission on the bakery site hits the Tracklyt API and is immediately visible in the dashboard
+
+It's a great starting point for understanding how to integrate Tracklyt into your own website.
 
 ---
 
@@ -702,12 +694,6 @@ curl -X POST http://127.0.0.1:8000/api/collect/ \
   -H "Content-Type: application/json" \
   -d '{"api_key":"your-uuid-here","data":{"form_type":"contact_message","email":"test@test.com","message":"Hello"}}'
 ```
-
-### Products not showing on the bakery demo site
-
-**Cause:** The HTML file is truncated or the `DOMContentLoaded` init block is missing.
-
-**Fix:** Re-download the bakery `index.html` and verify it ends with a proper `</script></body></html>` closing. The `DOMContentLoaded` block must call `renderProducts()`.
 
 ---
 
